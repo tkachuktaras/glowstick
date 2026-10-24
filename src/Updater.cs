@@ -36,7 +36,9 @@ namespace Glowstick
         // current null — any version (going back from Pro to the free build)
         public static UpdateInfo Parse(string json, Version current)
         {
-            Dictionary<string, object> r = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+            Dictionary<string, object> r;
+            try { r = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); } catch (ArgumentException) { return null; }   // not JSON: no release
+            if (r == null) return null;
             object v;
             string tag = (r.TryGetValue("tag_name", out v) ? v as string : null) ?? "";
             tag = tag.TrimStart('v', 'V');

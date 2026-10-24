@@ -51,7 +51,14 @@ namespace Glowstick
             return hex.Length == 12 ? Convert.ToUInt64(hex, 16) : 0;
         }
 
+        // Never throws (it runs on a pool thread): a PC without Bluetooth has no bthprops.cpl at all
         public static bool Disconnect(ulong address)
+        {
+            try { return DisconnectRadios(address); }
+            catch (Exception e) { Log.Error("Bluetooth disconnect", e); return false; }
+        }
+
+        static bool DisconnectRadios(ulong address)
         {
             if (address == 0) return false;
             FIND_RADIO_PARAMS p = new FIND_RADIO_PARAMS { dwSize = Marshal.SizeOf(typeof(FIND_RADIO_PARAMS)) };

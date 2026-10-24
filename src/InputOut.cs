@@ -23,6 +23,9 @@ namespace Glowstick
 
         // The cursor moved by (dx, dy) pixels as an absolute position (SendInput's 0..65535 over the whole desktop): Windows
         // applies its pointer speed and "Enhance pointer precision" only to relative moves. null — the cursor is unknown.
+        // The array is the thread's own and reused: every touchpad move asks, on the highest-priority thread, and nothing must allocate there
+        [ThreadStatic] static int[] target;
+
         public static int[] CursorTarget(int dx, int dy)
         {
             POINT p;
@@ -30,7 +33,9 @@ namespace Glowstick
             int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);
             if (vw <= 1 || vh <= 1) return null;
             int x = Math.Max(vx, Math.Min(vx + vw - 1, p.X + dx)), y = Math.Max(vy, Math.Min(vy + vh - 1, p.Y + dy));
-            return new[] { ToAbsolute(x - vx, vw), ToAbsolute(y - vy, vh) };
+            int[] at = target ?? (target = new int[2]);
+            at[0] = ToAbsolute(x - vx, vw); at[1] = ToAbsolute(y - vy, vh);
+            return at;
         }
 
         // Windows maps an absolute coordinate back as pixel = n * size / 65536 (rounded down): the smallest n that lands on it

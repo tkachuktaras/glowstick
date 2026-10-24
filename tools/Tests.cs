@@ -24,6 +24,7 @@ namespace Glowstick
 
         static int Main(string[] args)
         {
+            Log.TestDir = Path.Combine(Path.GetTempPath(), "glowstick-tests");   // never the user's own log
             Console.OutputEncoding = Encoding.UTF8;
             AppDomain.CurrentDomain.AssemblyResolve += Program.ResolveEmbedded;   // the ViGEm library is embedded, as in the app
             string root = args.FirstOrDefault(a => !a.StartsWith("--")) ?? ".";
@@ -58,6 +59,8 @@ namespace Glowstick
             DragOrder();
             Hotkeys();
             GameLightAndSteam();
+            FuzzCore();
+            FreeHotPathAllocations();
             TouchMouse();
             MusicLevel();
             AudioBands();
@@ -979,6 +982,73 @@ namespace Glowstick
         }
 
         static void P(Touchpad t, Pad p, TouchConfig c, double now) { t.Process(ref p, c, now); }
+
+        // The free read thread's steady state — hotkeys, the touchpad as a mouse (unaccelerated: the cursor target is asked per move),
+        // desktop mode — must not allocate: no garbage collections on the thread that games wait for
+        static void FreeHotPathAllocations()
+        {
+            Touchpad tp = new Touchpad(); tp.Output = (x, y, d, f) => { }; tp.Target = InputOut.CursorTarget; tp.Gestures.Key = (c, d) => { };
+            DesktopPad desk = new DesktopPad(); desk.Key = (c, d) => { }; desk.Mouse = (x, y, d, f) => { };
+            PsHotkeys keys = new PsHotkeys(a => { });
+            Action<int, int, int, int> realMouse = InputOut.MouseSink; InputOut.MouseSink = (x, y, d, f) => { };   // nothing is sent to the real mouse
+            TouchConfig c = new TouchConfig { Unaccelerated = true, Accel = true, Jitter = true, TapClick = true };
+            byte[] raw = new byte[63]; raw[0] = raw[1] = raw[2] = raw[3] = 128; raw[4] = 0x08; raw[34] = 1; raw[38] = 0x80;
+            double now = 1000;
+            Action<int> run = n =>
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    int x = 400 + (i * 7) % 900, y = 300 + (i * 5) % 400;   // a finger sliding around
+                    raw[35] = (byte)x; raw[36] = (byte)((x >> 8) | (y & 0x0F) << 4); raw[37] = (byte)(y >> 4);
+                    raw[7] = (byte)(i % 3 == 0 ? 200 : 0);
+                    Pad p = Pad.Parse(raw);
+                    now += 4;
+                    tp.Process(ref p, c, now);
+                    desk.Process(p, (long)now);
+                    keys.Update(p.Buttons, (long)now);
+                }
+            };
+            run(2000);   // warm up
+            AppDomain.MonitoringIsEnabled = true;
+            long before = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+            run(20000);
+            long bytes = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize - before;
+            InputOut.MouseSink = realMouse; tp.Reset(); desk.Release();
+            Check(bytes < 64 * 1024, "20 000 reports through the touchpad mouse, desktop mode and hotkeys allocate almost nothing (" + bytes + " bytes)");
+        }
+
+        // Random reports through the touchpad, desktop mode, the hotkeys and the DualSense converter: nothing throws, nothing sticks
+        static void FuzzCore()
+        {
+            Random rnd = new Random(20261024);
+            int bad = 0;
+            Touchpad tp = new Touchpad(); tp.Output = (x, y, d, f) => { }; tp.Target = (x, y) => null; tp.Gestures.Key = (c, d) => { };
+            DesktopPad desk = new DesktopPad(); desk.Key = (c, d) => { }; desk.Mouse = (x, y, d, f) => { };
+            PsHotkeys keys = new PsHotkeys(a => { });
+            byte[] raw = new byte[63], big = new byte[78], conv = new byte[63];
+            int counter = 0; int pct; bool chg, mute;
+            double now = 100;
+            for (int i = 0; i < 80000; i++)
+            {
+                rnd.NextBytes(raw);
+                if (i % 4 == 0) { raw[34] |= 0x80; raw[38] |= 0x80; }
+                Pad p = Pad.Parse(raw);
+                TouchConfig c = new TouchConfig { Absolute = rnd.Next(5) == 0, TapClick = rnd.Next(2) == 0, TapDrag = rnd.Next(2) == 0, Trackball = rnd.Next(2) == 0,
+                    EdgeSwipe = rnd.Next(2) == 0, EdgeScroll = rnd.Next(2) == 0, Unaccelerated = rnd.Next(2) == 0, RightHalfClick = rnd.Next(2) == 0 };
+                now += rnd.Next(0, 9) + rnd.NextDouble();
+                try
+                {
+                    tp.Process(ref p, c, now);
+                    desk.Process(p, (long)now);
+                    if (keys.Update(p.Buttons, (long)now)) keys.Mask(raw, (long)now);
+                    rnd.NextBytes(big);
+                    DualSenseWire.ToDs4(big, i % 2 == 0 ? 1 : 2, conv, ref counter, out pct, out chg, out mute);
+                }
+                catch (Exception e) { bad++; if (bad < 3) Console.WriteLine("core fuzz: " + e); }
+            }
+            tp.Reset(); desk.Release();
+            Check(bad == 0, "80 000 random reports through the touchpad, desktop mode, hotkeys and the DualSense converter: no exception (" + bad + ")");
+        }
 
         // The game's light bar beats the preset until it sets black or goes quiet; Steam's PlayStation-support setting is found in a config
         static void GameLightAndSteam()

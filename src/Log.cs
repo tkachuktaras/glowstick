@@ -10,7 +10,9 @@ namespace Glowstick
     internal static class Log
     {
         static readonly object lk = new object();
-        static string Dir { get { return Showcase.On ? Showcase.LogDir : Settings.Dir; } }   // the showcase never writes into the real log
+        // Where the log goes: the showcase never writes into the real log, and neither do the tests (they set TestDir)
+        internal static string TestDir;
+        static string Dir { get { return TestDir ?? (Showcase.On ? Showcase.LogDir : Settings.Dir); } }
         public static string FilePath { get { return Path.Combine(Dir, "log.txt"); } }
 
         public static void Info(string msg) { Write(msg); }

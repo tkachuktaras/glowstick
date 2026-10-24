@@ -19,6 +19,7 @@ namespace Glowstick
         static readonly object sync = new object();
         static string key = "", activationId = "", hwid = "";
         static DateTime checkedAt = DateTime.MinValue;   // the last answer from the server that the key is good (UTC)
+        static int denials;                              // consecutive "no" answers to Validate (in memory only)
 
         // Owned also means this is the PC the key was activated on: a license copied to another machine (settings.json and
         // all) doesn't unlock there. hwid == "" — a license from before this binding existed, still honoured.
@@ -61,7 +62,9 @@ namespace Glowstick
             return LicenseResult.Ok;
         }
 
-        // On start (in the background): is the key still good? False only when the server says no — then Pro is locked.
+        // On start (in the background): is the key still good? False only when the server says no — twice in a row, a retry
+        // apart — then Pro is locked. A paying customer must never lose Pro to a hiccup, so everything but a plain "no" keeps it:
+        // offline, the server or Gumroad down, a rate limit or a ban (429), a request the server didn't understand (400, 413…).
         public static bool Validate()
         {
             string k, a;
@@ -72,15 +75,23 @@ namespace Glowstick
                 { "key", k }, { "activation_id", a }
             }));
             if (r.Key == 0 || r.Key >= 500 || r.Key == 429) return true;   // offline or the server / Gumroad is down — keep Pro
-            bool good = r.Key == 200 && Field(r.Value, "status") == "granted";
+            if (r.Key == 200 && Field(r.Value, "status") == "granted")
+            {
+                lock (sync) { checkedAt = DateTime.UtcNow; denials = 0; }
+                return true;
+            }
+            if (r.Key != 403 && r.Key != 404) { Log.Info("license check: unexpected answer " + r.Key + " — Pro stays"); return true; }
             lock (sync)
             {
-                if (good) checkedAt = DateTime.UtcNow;
-                else { key = ""; activationId = ""; hwid = ""; }
+                if (++denials < 2) { Log.Info("license check: the server said no (" + r.Key + ") — asking again before Pro is locked"); return true; }
+                key = ""; activationId = ""; hwid = ""; denials = 0;
             }
-            if (!good) Log.Info("Pro license is no longer valid (" + r.Key + ")");
-            return good;
+            Log.Info("Pro license is no longer valid (" + r.Key + ")");
+            return false;
         }
+
+        // The last check was a "no" that wasn't confirmed yet: ask again soon
+        public static bool DenialPending { get { lock (sync) return denials > 0; } }
 
         // Frees this PC's activation (to move Pro to another PC). Locally it's forgotten even if the server can't be reached.
         public static void Deactivate()
@@ -132,7 +143,7 @@ namespace Glowstick
             Dictionary<string, object> d = s.TryGetValue("ProLicense", out v) ? v as Dictionary<string, object> : null;
             lock (sync)
             {
-                key = activationId = hwid = ""; checkedAt = DateTime.MinValue;
+                key = activationId = hwid = ""; checkedAt = DateTime.MinValue; denials = 0;
                 if (d == null) return;
                 if (d.TryGetValue("Key", out v) && v is string) key = (string)v;
                 if (d.TryGetValue("ActivationId", out v) && v is string) activationId = (string)v;

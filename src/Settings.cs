@@ -51,38 +51,38 @@ namespace Glowstick
                 loadedRaw = s;
                 object v;
                 Lang.Init(s.TryGetValue("Language", out v) ? v as string : "");
-                if (s.TryGetValue("Preset", out v) && v is string) StartPreset = (string)v;
-                if (s.TryGetValue("Brightness", out v)) Engine.Brightness = Convert.ToDouble(v);
-                if (s.TryGetValue("Speed", out v)) Engine.Speed = Convert.ToDouble(v);
-                if (s.TryGetValue("MusicReaction", out v)) Live.MusicReaction = Math.Max(0.5, Math.Min(3, Convert.ToDouble(v)));
-                if (s.TryGetValue("MusicBand", out v) && v is string && Array.IndexOf(MusicBands.Ids, (string)v) >= 0) Live.MusicBand = (string)v;
-                if (s.TryGetValue("MusicLow", out v)) Live.MusicLow = Math.Max(20, Math.Min(18000, Convert.ToDouble(v)));
-                if (s.TryGetValue("MusicHigh", out v)) Live.MusicHigh = Math.Max(Live.MusicLow + 10, Math.Min(20000, Convert.ToDouble(v)));
-                if (s.TryGetValue("PresetTune", out v)) PresetTunes.Load(v);
-                if (s.TryGetValue("MusicAppMode", out v) && (v as string == "only" || v as string == "except")) AudioCapture.AppMode = (string)v;
+                Step(() => { if (s.TryGetValue("Preset", out v) && v is string) StartPreset = (string)v; });
+                Step(() => { if (s.TryGetValue("Brightness", out v)) Engine.Brightness = Convert.ToDouble(v); });
+                Step(() => { if (s.TryGetValue("Speed", out v)) Engine.Speed = Convert.ToDouble(v); });
+                Step(() => { if (s.TryGetValue("MusicReaction", out v)) Live.MusicReaction = Math.Max(0.5, Math.Min(3, Convert.ToDouble(v))); });
+                Step(() => { if (s.TryGetValue("MusicBand", out v) && v is string && Array.IndexOf(MusicBands.Ids, (string)v) >= 0) Live.MusicBand = (string)v; });
+                Step(() => { if (s.TryGetValue("MusicLow", out v)) Live.MusicLow = Math.Max(20, Math.Min(18000, Convert.ToDouble(v))); });
+                Step(() => { if (s.TryGetValue("MusicHigh", out v)) Live.MusicHigh = Math.Max(Live.MusicLow + 10, Math.Min(20000, Convert.ToDouble(v))); });
+                Step(() => { if (s.TryGetValue("PresetTune", out v)) PresetTunes.Load(v); });
+                Step(() => { if (s.TryGetValue("MusicAppMode", out v) && (v as string == "only" || v as string == "except")) AudioCapture.AppMode = (string)v; });
                 if (s.TryGetValue("MusicApps", out v) && v is System.Collections.IEnumerable && !(v is string))
                 {
                     List<string> apps = new List<string>();
                     foreach (object o in (System.Collections.IEnumerable)v) if (o is string && (string)o != "") apps.Add((string)o);
                     AudioCapture.Apps = apps.ToArray();
                 }
-                if (s.TryGetValue("BtPollMs", out v)) Engine.BtPollMs = Math.Max(0, Math.Min(16, Convert.ToInt32(v)));
-                if (s.TryGetValue("GameLight", out v)) Engine.GameLight = Convert.ToBoolean(v);
-                if (s.TryGetValue("NotifyFlash", out v)) Engine.Defaults.NotifyFlash = Convert.ToBoolean(v);
-                if (s.TryGetValue("Hotkeys", out v)) Engine.Hotkeys = Convert.ToBoolean(v);
-                if (s.TryGetValue("HotkeyMap", out v)) HotkeyMap.Load(v);
-                if (s.TryGetValue("TouchMouse", out v)) Engine.TouchMouse = Convert.ToBoolean(v);
-                if (s.TryGetValue("DesktopMode", out v)) Engine.DesktopMode = Convert.ToBoolean(v);
-                if (s.TryGetValue("XboxSource", out v)) XboxSource.Enabled = Convert.ToBoolean(v);
-                if (s.TryGetValue("ChargeShow", out v)) Engine.Defaults.ChargeShow = Convert.ToBoolean(v);
-                if (s.TryGetValue("MuteLed", out v) && v is string && Array.IndexOf(PadSettings.MuteLeds, (string)v) >= 0) Engine.Defaults.MuteLed = (string)v;
-                if (s.TryGetValue("HapticRumble", out v)) Engine.Defaults.HapticRumble = Convert.ToBoolean(v);
-                if (s.TryGetValue("Touch", out v)) Engine.Touch = TouchConfig.Load(v);
-                else if (s.TryGetValue("TouchSens", out v)) Engine.Touch.Sens = Math.Max(0.2, Math.Min(4, Convert.ToDouble(v)));   // before 1.2
-                if (s.TryGetValue("IdleDimMin", out v)) Engine.Defaults.IdleDimMin = Math.Max(0, Convert.ToInt32(v));
-                if (s.TryGetValue("IdleOffMin", out v)) Engine.Defaults.IdleOffMin = Math.Max(0, Convert.ToInt32(v));
-                if (s.TryGetValue("PlayerLeds", out v)) Engine.Defaults.PlayerLeds = Convert.ToBoolean(v);
-                if (s.TryGetValue("CheckUpdates", out v)) Updater.Enabled = Convert.ToBoolean(v);
+                Step(() => { if (s.TryGetValue("BtPollMs", out v)) Engine.BtPollMs = Math.Max(0, Math.Min(16, Convert.ToInt32(v))); });
+                Step(() => { if (s.TryGetValue("GameLight", out v)) Engine.GameLight = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("NotifyFlash", out v)) Engine.Defaults.NotifyFlash = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("Hotkeys", out v)) Engine.Hotkeys = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("HotkeyMap", out v)) HotkeyMap.Load(v); });
+                Step(() => { if (s.TryGetValue("TouchMouse", out v)) Engine.TouchMouse = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("DesktopMode", out v)) Engine.DesktopMode = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("XboxSource", out v)) XboxSource.Enabled = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("ChargeShow", out v)) Engine.Defaults.ChargeShow = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("MuteLed", out v) && v is string && Array.IndexOf(PadSettings.MuteLeds, (string)v) >= 0) Engine.Defaults.MuteLed = (string)v; });
+                Step(() => { if (s.TryGetValue("HapticRumble", out v)) Engine.Defaults.HapticRumble = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("Touch", out v)) Engine.Touch = TouchConfig.Load(v);
+                    else if (s.TryGetValue("TouchSens", out v)) Engine.Touch.Sens = Math.Max(0.2, Math.Min(4, Convert.ToDouble(v))); });   // TouchSens: before 1.2
+                Step(() => { if (s.TryGetValue("IdleDimMin", out v)) Engine.Defaults.IdleDimMin = Math.Max(0, Convert.ToInt32(v)); });
+                Step(() => { if (s.TryGetValue("IdleOffMin", out v)) Engine.Defaults.IdleOffMin = Math.Max(0, Convert.ToInt32(v)); });
+                Step(() => { if (s.TryGetValue("PlayerLeds", out v)) Engine.Defaults.PlayerLeds = Convert.ToBoolean(v); });
+                Step(() => { if (s.TryGetValue("CheckUpdates", out v)) Updater.Enabled = Convert.ToBoolean(v); });
                 DateTime last;
                 if (s.TryGetValue("LastUpdateCheck", out v) && v is string &&
                     DateTime.TryParse((string)v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out last)) Updater.LastCheck = last;
@@ -107,10 +107,29 @@ namespace Glowstick
                 }
                 if (Pro.Load != null) Pro.Load(s);   // custom presets, profiles, game profiles, API — the Pro module's part (after the controllers: it moves their old own presets into profiles)
             }
-            catch (Exception e) { Log.Error("settings load", e); if (Lang.Code == "en" && Lang.Setting == "") Lang.Init(""); }
+            catch (Exception e) { Log.Error("settings load", e); KeepCopyOfDamaged(); if (Lang.Code == "en" && Lang.Setting == "") Lang.Init(""); }
             finally { loaded = true; }
         }
 
+
+        // A settings.json that couldn't be read whole keeps a copy beside it (once), before anything saves over it
+        internal static void KeepCopyOfDamaged()
+        {
+            try
+            {
+                string copy = FilePath + ".unreadable";
+                if (!File.Exists(copy) && File.Exists(FilePath)) File.Copy(FilePath, copy);
+            }
+            catch { }
+        }
+
+        // One value of settings.json that can't be read (edited by hand, wrong type) is skipped and logged: it must not take the
+        // settings after it down with it (they would be saved over by the defaults)
+        static void Step(Action a)
+        {
+            try { a(); }
+            catch (Exception e) { Log.Error("settings: a value was skipped", e); KeepCopyOfDamaged(); }
+        }
 
         static Dictionary<string, object> Read(string path)
         {

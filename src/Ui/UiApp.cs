@@ -35,8 +35,11 @@ namespace Glowstick
         {
             app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // A crash must not leave the controllers hidden from games — in WPF code and in the tray's WinForms handlers
-            app.DispatcherUnhandledException += (s, e) => { e.Handled = true; Crash("UI thread", e.Exception); };
-            System.Windows.Forms.Application.ThreadException += (s, e) => Crash("tray", e.Exception);
+            // A fault in a click handler or a page must not close the app mid-game (the controllers' mapping and light bars run on
+            // their own threads and are fine): it is logged and the window carries on. Only a flood of them — something stuck in a
+            // loop — ends the app, cleanly, so the controllers are given back to the games.
+            app.DispatcherUnhandledException += (s, e) => { e.Handled = true; UiFault("UI thread", e.Exception); };
+            System.Windows.Forms.Application.ThreadException += (s, e) => UiFault("tray", e.Exception);
             // Logoff / shutdown: the window may not exist at all (start in the tray), so cleanup can't rely on it
             app.SessionEnding += (s, e) => { life.Removing = false; Exit(); };
             Theme.Load();
@@ -52,6 +55,7 @@ namespace Glowstick
             Thread waiter = new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(new Action(ShowMain)); });
             waiter.IsBackground = true; waiter.Start();
 
+            if (startInTray) Memory.TrimSoon(30);
             if (!startInTray)
             {
                 ShowMain();
@@ -136,6 +140,7 @@ namespace Glowstick
         public static void MinimizeToTray()
         {
             if (main != null) main.Hide();
+            Memory.TrimSoon();   // the window's memory goes back to Windows while the app sits in the tray
             if (trayHinted) return;   // once per run — not on every ✕
             trayHinted = true;
             tray.Balloon("Glowstick", Lang.T("Running in the tray. Double-click the icon to open."), ToolTipIcon.Info, null);
@@ -169,6 +174,22 @@ namespace Glowstick
             try { Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--restart" + (hidden ? " -Tray" : "")) { UseShellExecute = false }); }
             catch (Exception e) { Log.Error("restart", e); }
             Exit();
+        }
+
+        static readonly System.Collections.Generic.Queue<long> uiFaults = new System.Collections.Generic.Queue<long>();
+
+        static void UiFault(string where, Exception e)
+        {
+            Log.Error(where, e);
+            long now = Environment.TickCount;
+            lock (uiFaults)
+            {
+                uiFaults.Enqueue(now);
+                while (uiFaults.Count > 0 && now - uiFaults.Peek() > 10000) uiFaults.Dequeue();
+                if (uiFaults.Count < 25) return;
+            }
+            Log.Info("the UI keeps failing — closing");
+            Crash(where, e);
         }
 
         static void Crash(string where, Exception e)

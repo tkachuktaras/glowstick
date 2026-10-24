@@ -245,6 +245,10 @@ namespace Glowstick
             {
                 int n;
                 if (!Native.ReadFile(hRead, buf, inLen, out n, IntPtr.Zero)) { if (alive) Dead = true; break; }
+                // Whatever goes wrong with one report (a mapping, a hotkey, the touchpad, a Pro hook) must not end this thread:
+                // the controller would go dead for the game, or an unhandled exception would take the whole app down
+                try
+                {
                 bool full;   // full report — has the battery level
                 if (!ToDs4(buf, n, raw, out full)) continue;
 
@@ -291,9 +295,19 @@ namespace Glowstick
                 else if (touchWas) { touch.Reset(); touchWas = false; }
                 if (desk) { desktop.Process(Pad.Parse(raw), now); desktopWas = true; }
                 else if (desktopWas) { desktop.Release(); desktopWas = false; }
+                }
+                catch (Exception e) { LoopFault("input " + Id, e); }
             }
             if (touchWas) touch.Reset();
             if (desktopWas) desktop.Release();
+        }
+
+        // A report that threw: logged the first few times, then now and then (it may repeat for every report)
+        static int faults;
+        internal static void LoopFault(string where, Exception e)
+        {
+            int n = Interlocked.Increment(ref faults);
+            if (n <= 5 || n % 1000 == 0) Log.Error(where + " (" + n + ")", e);
         }
 
         // A HID input report (n bytes in buf) → the 63-byte DS4 layout in raw. False — not an input report we use.

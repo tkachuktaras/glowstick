@@ -31,7 +31,8 @@ namespace Glowstick
 
         internal static UpdateInfo Parse(string json, Version current)
         {
-            Dictionary<string, object> d = new JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>;
+            Dictionary<string, object> d;
+            try { d = new JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>; } catch (ArgumentException) { return null; }   // not JSON: no release
             object v, s;
             if (d == null || !d.TryGetValue("version", out v) || !d.TryGetValue("sha256", out s)) return null;
             Version ver;

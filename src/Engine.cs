@@ -393,6 +393,10 @@ namespace Glowstick
             double last = 0, lastScan = -100, lastRate = 0;
             while (running)
             {
+                // One bad frame (a preset, a Pro hook, a driver call that throws) must not end this thread: the light bars would
+                // freeze, and an unhandled exception on a thread takes the whole app down
+                try
+                {
                 double now = sw.Elapsed.TotalSeconds, dt = Math.Min(0.2, now - last); last = now;
                 if (modeDirty)
                 {
@@ -436,7 +440,7 @@ namespace Glowstick
                 {
                     Controller d = arr[i];
                     sts[i] = SettingsOf(d.Id);
-                    Follow(d, sts[i]);
+                    try { Follow(d, sts[i]); } catch (Exception e) { Controller.LoopFault("profile of " + d.Id, e); }
                     string own = d.OwnPreset;
                     Preset named = own != null ? ps.Find(x => x.Name == own) : null;
                     Preset pr = d.ApiPreset ?? named;
@@ -451,6 +455,8 @@ namespace Glowstick
                 {
                     Controller d = arr[i];
                     if (d.Dead) { Remove(d); continue; }
+                    try
+                    {
                     Live.Cur = d;
                     Live.Pad = d.CopyLast(lastRaw) ? Pad.Parse(lastRaw) : new Pad { LX = 128, LY = 128, RX = 128, RY = 128 };
                     PadSettings st = sts[i];
@@ -475,9 +481,13 @@ namespace Glowstick
                         if (d.Send(r, g, b)) { d.LastSendMs = ms; d.Fails = 0; }
                         else if (++d.Fails > 20) { Log.Info("controller stopped answering: " + d.Id); Remove(d); }
                     }
+                    }
+                    catch (Exception e) { Controller.LoopFault("light bar " + d.Id, e); }   // this controller's frame only
                 }
                 Live.Cur = null;
                 Thread.Sleep(arr.Length == 0 ? 50 : 10);   // nothing connected: nothing to animate
+                }
+                catch (Exception e) { Live.Cur = null; Controller.LoopFault("lights", e); Thread.Sleep(50); }
             }
         }
 
