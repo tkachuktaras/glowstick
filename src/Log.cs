@@ -11,7 +11,9 @@ namespace Glowstick
     {
         static readonly object lk = new object();
         // Where the log goes: the showcase never writes into the real log, and neither do the tests (they set TestDir)
+#pragma warning disable 649   // set by the tests only
         internal static string TestDir;
+#pragma warning restore 649
         static string Dir { get { return TestDir ?? (Showcase.On ? Showcase.LogDir : Settings.Dir); } }
         public static string FilePath { get { return Path.Combine(Dir, "log.txt"); } }
 

@@ -73,7 +73,7 @@ One controller in the free version.
 - **DualSense:** the Mute button switches the PC microphone and its light shows it (or the battery, touch…); haptic rumble.
 - **PC lighting sync:** OpenRGB and Razer Chroma; Corsair iCUE and Xbox controllers as a source — experimental.
 - **Battery history** and wear warning.
-- **[Local API](docs/local-api.md)** for Stream Deck, Home Assistant, OBS and scripts, with an input overlay for streams.
+- **[Local API](docs/local-api.md)** for Stream Deck, Home Assistant, OBS and scripts, with an input overlay for streams whose controller picture anyone can replace with their own skin (an SVG or a CSS file).
 
 The free version and Pro share their settings, so moving to Pro keeps everything.
 

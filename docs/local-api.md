@@ -106,13 +106,43 @@ An animated effect, applied live (also not saved as a preset).
 ## Input overlay (OBS)
 
 A page that shows one controller's buttons, sticks, triggers and touchpad live, on a transparent background. In OBS add a
-**Browser** source (600 × 310) with this link — Settings → Local API → **Copy the overlay link** gives it ready.
+**Browser** source (600 × 400) with this link — Settings → Local API → **Copy the overlay link** gives it ready.
 
 | Request | What it returns |
 |---|---|
-| `GET /overlay?pad=1&token=…` | the page; `pad` — 1 for the first controller, as the tiles are ordered |
+| `GET /overlay?pad=1&skin=name&token=…` | the page; `pad` — 1 for the first controller, as the tiles are ordered; `skin` — optional, see below |
 | `GET /input?pad=1&token=…` | the state once (JSON) |
 | `GET /input/stream?pad=1&token=…` | the state ~60 times a second (Server-Sent Events) — what the page listens to |
+
+### Skins — change the picture
+
+The controller in the overlay is a picture you can replace. Settings → Local API → **Skins folder** opens (and fills) the folder
+`%APPDATA%\Glowstick\overlay-skins`; pick a skin in **Overlay skin** and the copied link names it. **Built-in** is the white picture; **Default (Black)** is the same picture
+in the dark colors of the controller test, with nothing to install.
+
+- **`name.svg`** — your own drawing of the controller. The page moves the parts it finds by their `id`:
+
+  | id | part |
+  |---|---|
+  | `b1` `b2` `b4` `b8` | d-pad up, down, left, right |
+  | `b16` `b32` `b64` `b128` | square, cross, circle, triangle |
+  | `b256` `b512` | L1, R1 |
+  | `b4096` `b8192` | Share, Options |
+  | `b16384` `b32768` | L3, R3 (the stick wells) |
+  | `b65536` | PS |
+  | `tp` | the touchpad (any shape; the fingers move inside its box, and it is lit by the touchpad click) |
+  | `f1` `f2` | the fingers on the touchpad (circles) |
+  | `L2f` `R2f` | the trigger fills (a `<rect>`; `data-w` is its full width) |
+  | `Ls` `Rs` | the sticks (circles; `data-travel` is how far they move, default 20) |
+  | `bar` | the light bar (its `fill` follows the light's color) |
+
+  A part you leave out is simply not animated. The root `<svg>` needs a `viewBox`. `default.svg` in the folder is the built-in
+  picture — start from it. A pressed button gets the class `on`.
+- **`name.css`** — only colors and looks, over the built-in picture or your SVG: the classes `k` (a part), `on` (a pressed part),
+  `s` (a button's symbol), `cap` (a stick), `fill` (a trigger fill), `dot`, `body`, `t` (labels), `off` (no controller).
+
+Skins are plain files, so they can be shared. Because a skin comes from anyone, Glowstick cleans it before serving: scripts,
+event handlers, embedded pages and links to other sites are removed, and the page only lets its own script run.
 
 ## Example
 
