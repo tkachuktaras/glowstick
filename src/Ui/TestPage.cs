@@ -54,7 +54,16 @@ namespace Glowstick
             DockPanel root = new DockPanel { Margin = new Thickness(28, 20, 28, 20) };
             StackPanel top = new StackPanel();
             top.Children.Add(new TextBlock { Text = Lang.T("Controller test"), Style = Theme.Style("PageTitle") });
-            top.Children.Add(picker);
+            // Which drawing: by the controller (Auto), or either one on any controller — to see the other layout without owning it
+            ComboBox layout = new ComboBox { Width = 150, Margin = new Thickness(8, 0, 0, 0) };
+            foreach (string n in new[] { Lang.T("Auto"), Lang.T("DualShock 4"), Lang.T("DualSense") }) layout.Items.Add(n);
+            layout.SelectedIndex = 0;
+            layout.SelectionChanged += (s, e) => { view.Layout = Math.Max(0, layout.SelectedIndex); view.InvalidateVisual(); };
+            StackPanel pickRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            pickRow.Children.Add(picker);
+            pickRow.Children.Add(new TextBlock { Text = Lang.T("Layout:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) });
+            pickRow.Children.Add(layout);
+            top.Children.Add(pickRow);
             DockPanel.SetDock(top, Dock.Top);
             root.Children.Add(top);
 
@@ -92,6 +101,9 @@ namespace Glowstick
             root.Children.Add(card);
             Content = root;
 
+            // The drawing is refreshed with every frame the window shows (60 a second), the numbers by the window's 40 ms tick
+            EventHandler frame = (s, e) => { try { Controller live = Selected(); if (live != null) view.Show(live); } catch (Exception ex) { Log.Error("controller test frame", ex); } };
+            IsVisibleChanged += (s, e) => { if (IsVisible) CompositionTarget.Rendering += frame; else CompositionTarget.Rendering -= frame; };
             rumbleOff.Tick += (s, e) => StopRumble();
             IsVisibleChanged += (s, e) => { if (!IsVisible) StopRumble(); };   // leaving the page — like closing the old test window
         }
@@ -205,17 +217,19 @@ namespace Glowstick
         }
     }
 
-    // The controller drawn as a DualShock 4: every path of Dualshock_4_Layout.svg (PadSkin) in the file's own order, in the
+    // The controller drawn as a DualShock 4 (a DualSense has its own drawing, PadViewDs.cs): every path of Dualshock_4_Layout.svg (PadSkin) in the file's own order, in the
     // app's dark colors, with the pressed state painted over the parts that react — each in its own color with a glow: the
     // light bar in its current color, buttons, sticks, triggers as gauges (L2/R2 are not in the file), touchpad fingers.
     // Fixed 600×376 space — the Viewbox scales it.
-    internal class PadView : FrameworkElement
+    internal partial class PadView : FrameworkElement
     {
         readonly byte[] raw = new byte[63];
         Controller c;
         public bool HasData { get; private set; }
         public Pad LastPad { get; private set; }
         public Rgb LightBar;   // the color drawn on the light bar (from the controller; settable for previews)
+        bool previewDs;        // ShowReport: draw a DualSense (with a controller, its own kind decides)
+        public int Layout;     // the test page's picker: 0 — by the controller, 1 — a DualShock 4, 2 — a DualSense
 
         static readonly Brush BodyB = Frozen(Color.FromRgb(0x30, 0x30, 0x38)), InsetB = Frozen(Color.FromRgb(0x22, 0x22, 0x29)),
             KeyB = Frozen(Color.FromRgb(0x3C, 0x3C, 0x46)), RingB = Frozen(Color.FromRgb(0x2C, 0x2C, 0x34)), EdgeB = Frozen(Color.FromRgb(0x58, 0x58, 0x66)),
@@ -238,6 +252,18 @@ namespace Glowstick
             Pen p;
             if (!Pens.TryGetValue(w, out p)) { p = new Pen(EdgeB, w) { MiterLimit = 4 }; p.Freeze(); Pens[w] = p; }
             return p;
+        }
+
+        // Everything drawn inside a pressed part — its outline, its symbol, its arrow — turns white
+        static Color LitEdge(Color c) { return Colors.White; }
+
+        // The d-pad's arrows sit apart from its keys: which direction an arrow of the skin stands for, and is it pressed
+        static bool ArrowPressed(SkinPart s, Btn b)
+        {
+            Rect r = s.Shape.Bounds;
+            double dx = r.X + r.Width / 2 - 128.5, dy = r.Y + r.Height / 2 - 125.5;
+            Btn want = Math.Abs(dy) > Math.Abs(dx) ? (dy < 0 ? Btn.Up : Btn.Down) : (dx > 0 ? Btn.Right : Btn.Left);
+            return (b & want) != 0;
         }
 
         static Pen Coloured(Color col, double w) { return new Pen(new SolidColorBrush(col), w) { MiterLimit = 4 }; }
@@ -265,9 +291,9 @@ namespace Glowstick
         }
 
         // For previews: draw this report without a controller
-        public void ShowReport(byte[] report, Rgb light)
+        public void ShowReport(byte[] report, Rgb light, bool dualSense = false)
         {
-            c = null; HasData = true; LastPad = Pad.Parse(report); LightBar = light;
+            c = null; previewDs = dualSense; HasData = true; LastPad = Pad.Parse(report); LightBar = light;
             InvalidateVisual();
         }
 
@@ -303,18 +329,21 @@ namespace Glowstick
             }
             Pad p = LastPad;
             Btn b = p.Buttons;
-            bool ds = c != null && c.DualSense;
+            bool ds = Layout >= 2 || (Layout == 0 && (c != null ? c.DualSense : previewDs));
 
             // The triggers (gauges) sit behind the bumpers
-            Trigger(g, "L2", p.L2, new Rect(99, 3, 67.5, 22));
-            Trigger(g, "R2", p.R2, new Rect(433.5, 3, 67.5, 22));
+            // (a DualSense's bumpers are lower and further in)
+            Trigger(g, "L2", p.L2, ds ? new Rect(130, 22, 48, 40) : new Rect(100, 3, 66, 44), ds);
+            Trigger(g, "R2", p.R2, ds ? new Rect(422, 22, 48, 40) : new Rect(434, 3, 66, 44), ds);
+            if (ds) { DrawDualSense(g, p, b); return; }
 
             foreach (SkinPart s in PadSkin.Parts)
             {
                 // Left out: the two gray rings inside each stick cap, the d-pad's hub circle, the second outline of each stick well
                 if (s.Id == "path4031-3" || s.Id == "path4031" || s.Id == "path4031-3-2" || s.Id == "path4031-7") continue;
                 if (s.Id == "path3190" || s.Id == "path4166-3-4-1-0-22" || s.Id == "path4166-3-4-1-0-22-4") continue;
-                if (ds && IsShareText(s.Id)) continue;   // a DualSense has Create instead of Share
+                // The stick wells lie under the big rings of the d-pad and of the face buttons, which overlap them
+                if (s.Id == "path4166-3") { Well(g, new Point(212.4, 200)); Well(g, new Point(388.5, 200)); }
 
                 Brush fill; Pen pen;
                 BaseStyle(s, out fill, out pen);
@@ -354,19 +383,21 @@ namespace Glowstick
                     case "path4532": case "path4532-0": if ((b & Btn.Cross) != 0) pen = Coloured(Colors.White, s.Width); break;
                     case "rect4554": if ((b & Btn.Square) != 0) pen = Coloured(Colors.White, s.Width); break;
                     // Each stick: one round well (its edge lights up on L3 / R3), a ring that stays, a smaller cap that moves
-                    case "path4295-0-7": Well(g, new Point(212.4, 199)); continue;
-                    case "path4295-0-7-4": Well(g, new Point(388.5, 199)); continue;
-                    case "path4166-3-4-13-7": stick = true; capCenter = new Point(212.4, 199); capScale = RingScale; break;
-                    case "path4031-4": stick = true; capCenter = new Point(212.4, 199); cap = StickOffset(p.LX, p.LY); capScale = CapScale; if ((b & Btn.L3) != 0) lit = StickC; break;
-                    case "path4166-3-4-13-7-1": stick = true; capCenter = new Point(388.5, 199); capScale = RingScale; break;
-                    case "path4031-4-7": stick = true; capCenter = new Point(388.5, 199); cap = StickOffset(p.RX, p.RY); capScale = CapScale; if ((b & Btn.R3) != 0) lit = StickC; break;
+                    case "path4295-0-7": continue;   // (the wells are drawn earlier: under the rings of the d-pad and the buttons)
+                    case "path4295-0-7-4": continue;
+                    case "path4166-3-4-13-7": continue;   // no ring: around the middle there are only the pit and the stick
+                    case "path4031-4": Stick4(g, new Point(212.4, 200), p.LX, p.LY, (b & Btn.L3) != 0); continue;
+                    case "path4166-3-4-13-7-1": continue;
+                    case "path4031-4-7": Stick4(g, new Point(388.5, 200), p.RX, p.RY, (b & Btn.R3) != 0); continue;
                 }
+                if (s.Id.StartsWith("rect3996", StringComparison.Ordinal) && ArrowPressed(s, b)) fill = Brushes.White;
                 if (lit.HasValue)
                 {
                     Rect r = s.Shape.Bounds;
                     Point at = stick ? new Point(capCenter.X + cap.X, capCenter.Y + cap.Y) : new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
                     Glow(g, at, stick ? 36 : (r.Width + r.Height) / 2 * 0.9, lit.Value);
                     fill = new SolidColorBrush(lit.Value);
+                    if (pen != null) pen = Coloured(LitEdge(lit.Value), Math.Max(s.Width, 1.2));
                 }
 
                 if (stick)
@@ -384,12 +415,12 @@ namespace Glowstick
 
                 if (s.Id == "rect3842-4-9") { DrawLightBar(g); Touchpad(g, p); }
             }
-            if (ds) Label(g, "CREATE", new Point(188.9, 52), 5.6, TextB);
         }
 
-        const double RingScale = 0.9, CapScale = 0.69, Travel = 9;   // the ring is 10% smaller than in the file, the cap smaller still
-
-        static bool IsShareText(string id) { return id == "path3204" || id == "path3206" || id == "path3208" || id == "path3210" || id == "path3212"; }
+        static readonly Brush PitB = Frozen(Color.FromArgb(0x90, 0, 0, 0)), MidB = Frozen(Color.FromRgb(0x48, 0x48, 0x54));
+        static readonly Brush BaseB = Frozen(Color.FromRgb(0x20, 0x20, 0x27));   // the stick's thick lower edge
+        const double StickR = 27.5, MidR = 18.7, PitR = 31.6;   // the stick, its middle, and the dark pit under it (wider than the stick: a rim of it shows at rest)
+        const double Travel = 7, Thick = 3, RestDy = 0, PitDy = 0;   // the stick and the pit are both in the middle of the well (the pit is wider and stays when the stick slides, 7); the stick stands Thick above it
 
         // The colors of a part at rest: the app's dark ones in place of the file's gray
         static void BaseStyle(SkinPart s, out Brush fill, out Pen pen)
@@ -412,15 +443,28 @@ namespace Glowstick
             else fill = KeyB;
         }
 
-        static Point StickOffset(byte x, byte y)
+        // A stick: the dark pit stays, the stick (a body and a slightly different middle) slides over it and lights up on L3 / R3
+        static void Stick4(DrawingContext g, Point center, byte x, byte y, bool pressed)
         {
-            return new Point((x - 127.5) / 127.5 * Travel, (y - 127.5) / 127.5 * Travel);
+            Point at = new Point(center.X + (x - 127.5) / 127.5 * Travel, center.Y + RestDy + (y - 127.5) / 127.5 * Travel);
+            g.DrawEllipse(PitB, null, new Point(center.X, center.Y + PitDy), PitR, PitR);
+            Brush body = KeyB, mid = MidB;
+            if (pressed)
+            {
+                Glow(g, at, 36, StickC);
+                body = new SolidColorBrush(StickC);
+                mid = new SolidColorBrush(Color.FromRgb((byte)((StickC.R * 3 + 255) / 4), (byte)((StickC.G * 3 + 255) / 4), (byte)((StickC.B * 3 + 255) / 4)));
+            }
+            g.DrawEllipse(BaseB, null, new Point(at.X, at.Y + Thick), StickR, StickR);   // volume: the edge under the stick
+            Pen edge = pressed ? Coloured(LitEdge(StickC), 1.2) : Edge(1.2), edgeMid = pressed ? Coloured(LitEdge(StickC), 1) : Edge(1);
+            g.DrawEllipse(body, edge, at, StickR, StickR);
+            g.DrawEllipse(mid, edgeMid, at, MidR, MidR);
         }
 
-        // The stick well: a full circle centered on the stick (it does not light up — the cap does)
+        // The stick well: a full circle a little lower than the stick (it does not light up — the stick does)
         static void Well(DrawingContext g, Point at)
         {
-            g.DrawEllipse(InsetB, Edge(1.2), at, 50, 50);
+            g.DrawEllipse(InsetB, Edge(1.2), at, 44, 44);
         }
 
         // Light bar: the controller's current color, with a soft glow, along the top of the touchpad
@@ -437,26 +481,57 @@ namespace Glowstick
             Rect tp = new Rect(213.5, 45.2, 174.9, 95.9);
             Finger(g, tp, p.Touch1, p.T1X, p.T1Y, Colors.Gold);
             Finger(g, tp, p.Touch2, p.T2X, p.T2Y, Colors.LimeGreen);
-            if (!p.Touch1 && !p.Touch2) Label(g, Lang.T("touchpad"), new Point(tp.X + tp.Width / 2, tp.Y + tp.Height / 2), 11, Muted);
         }
 
-        void Trigger(DrawingContext g, string name, byte v, Rect r)
+        // A trigger: the tab above its bumper (the bumper hides its foot); it fills from the bottom as far as it is pulled
+        // (as high and as wide as r; the bumper in front hides its foot — in a DualSense's color)
+        static readonly Dictionary<Size, Geometry> TriggerShapes = new Dictionary<Size, Geometry>();
+
+        static Geometry TriggerShape(Size sz)
         {
-            g.DrawRoundedRectangle(InsetB, Edge(1.2), r, 6, 6);
+            Geometry g;
+            if (!TriggerShapes.TryGetValue(sz, out g))
+            {
+                Func<double, string> f = v => v.ToString("0.##", CultureInfo.InvariantCulture);
+                double w = sz.Width, h = sz.Height;
+                g = Geometry.Parse("M 0," + f(h) + " L " + f(.03 * w) + "," + f(.5 * h) + " C " + f(.06 * w) + "," + f(.18 * h) + " " + f(.24 * w) + "," + f(.02 * h) + " " + f(.5 * w) + "," + f(.02 * h)
+                    + " C " + f(.76 * w) + "," + f(.02 * h) + " " + f(.94 * w) + "," + f(.18 * h) + " " + f(.97 * w) + "," + f(.5 * h) + " L " + f(w) + "," + f(h) + " Z");
+                g.Freeze(); TriggerShapes[sz] = g;
+            }
+            return g;
+        }
+
+        void Trigger(DrawingContext g, string name, byte v, Rect r, bool ds)
+        {
+            Geometry shape = TriggerShape(r.Size);
             if (v > 0)
             {
-                LinearGradientBrush fill = new LinearGradientBrush(Color.FromRgb(0x3B, 0x7B, 0xD8), Color.FromRgb(0x7A, 0xC0, 0xFF), 0);
-                g.DrawRoundedRectangle(fill, null, new Rect(r.X + 1.5, r.Y + 1.5, Math.Max(9, (r.Width - 3) * v / 255), r.Height - 3), 4.5, 4.5);
+                // A glow that grows with the pull: wider and brighter as the trigger goes down
+                double k = v / 255.0, gr = 20 + 12 * k;
+                RadialGradientBrush glow = new RadialGradientBrush(Color.FromArgb((byte)(0x14 + 0x46 * k), 0x7A, 0xC0, 0xFF), Color.FromArgb(0, 0x7A, 0xC0, 0xFF));
+                g.DrawEllipse(glow, null, new Point(r.X + r.Width / 2, r.Y + r.Height * 0.4), gr, gr);
             }
-            Label(g, name + "  " + v, new Point(r.X + r.Width / 2, r.Y + r.Height / 2), 9, Theme.Brush("Text"));
+            g.PushTransform(new TranslateTransform(r.X, r.Y));
+            g.DrawGeometry(ds ? DsWhite.Bumper : InsetB, Edge(1.2), shape);
+            if (v > 0)
+            {
+                double h = r.Height * v / 255;
+                LinearGradientBrush fill = new LinearGradientBrush(Color.FromRgb(0x3B, 0x7B, 0xD8), Color.FromRgb(0x7A, 0xC0, 0xFF), 270);
+                g.PushClip(new RectangleGeometry(new Rect(0, r.Height - h, r.Width, h)));
+                g.DrawGeometry(fill, null, shape);
+                g.Pop();
+                g.DrawGeometry(null, Coloured(LitEdge(Color.FromRgb(0x7A, 0xC0, 0xFF)), 1.2), shape);
+            }
+            g.Pop();
+            Label(g, name + "  " + v, new Point(r.X + r.Width / 2, r.Y + r.Height * 0.4), 9, Theme.Brush("Text"));
         }
 
-        static void Finger(DrawingContext g, Rect tp, bool on, int x, int y, Color col)
+        static void Finger(DrawingContext g, Rect tp, bool on, int x, int y, Color col, double k = 1)
         {
             if (!on) return;
             Point at = new Point(tp.X + x * tp.Width / Pad.TouchW, tp.Y + y * tp.Height / Pad.TouchH);
-            Glow(g, at, 14, col);
-            g.DrawEllipse(new SolidColorBrush(col), null, at, 5, 5);
+            Glow(g, at, 14 * k, col);
+            g.DrawEllipse(new SolidColorBrush(col), null, at, 5 * k, 5 * k);
         }
     }
 }

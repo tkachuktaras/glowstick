@@ -110,7 +110,7 @@ A page that shows one controller's buttons, sticks, triggers and touchpad live, 
 
 | Request | What it returns |
 |---|---|
-| `GET /overlay?pad=1&skin=name&token=…` | the page; `pad` — 1 for the first controller, as the tiles are ordered; `skin` — optional, see below |
+| `GET /overlay?pad=1&skin=name&layout=ds5&triggers=0&token=…` | the page; `pad` — 1 for the first controller, as the tiles are ordered; `skin` — optional, see below; `layout` — optional, `ds4` or `ds5` draws that controller whatever is plugged in (by default the controller's own — a DualSense has its own picture, white, or black with the **Default (Black)** skin; Settings → Local API → **Overlay layout**); `triggers=0` leaves the L2 / R2 gauges out |
 | `GET /input?pad=1&token=…` | the state once (JSON) |
 | `GET /input/stream?pad=1&token=…` | the state ~60 times a second (Server-Sent Events) — what the page listens to |
 

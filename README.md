@@ -54,7 +54,7 @@ Needs Windows 10/11 and a DualShock 4 or DualSense (USB or Bluetooth).
 - **Power:** the light bar dims when the controller is put down; a Bluetooth controller turns itself off when idle.
 - **Controller health:** weak Bluetooth link and stick drift warnings, find a controller (rumble + flash), who is who.
 - **Steam Input check:** warns when Steam also handles the controller (double input, wrong prompts) and says how to turn it off.
-- **Controller test:** buttons, sticks, triggers, touchpad, gyro, rumble.
+- **Controller test:** buttons, sticks, triggers, touchpad, gyro, rumble — on a DualShock 4 or a DualSense drawing.
 - **Backup** of all settings in one file, made by itself before every update; one-click **updates**; 11 languages.
 
 One controller in the free version.

@@ -13,3 +13,5 @@ Copyright © Nefarius Software Solutions e.U. / Benjamin Höglinger-Stelzer. The
 ## Controller drawing
 
 The controller picture in the test page and in the OBS overlay is based on [“Dualshock 4 Layout.svg”](https://commons.wikimedia.org/wiki/File:Dualshock_4_Layout.svg) by Tokyoship (Wikimedia Commons, 2013), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). It was modified: recolored, the stick and d-pad details changed, and L2/R2 gauges and a light bar added.
+
+The DualSense picture is Sony Interactive Entertainment's DualSense wireless controller line art, which Sony provides to app developers.
