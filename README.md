@@ -9,7 +9,10 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/tkachuktaras/glowstick/build.yml?branch=main&style=flat-square)](https://github.com/tkachuktaras/glowstick/actions/workflows/build.yml)
 [![License: GPL-3.0](https://img.shields.io/github/license/tkachuktaras/glowstick?style=flat-square)](LICENSE)
 
-[**Download**](https://github.com/tkachuktaras/glowstick/releases/latest) · [Features](#features) · [How it works](#how-it-works) · [Building](#building)
+[![Download](https://img.shields.io/badge/Download-free-2ea44f?style=for-the-badge)](https://github.com/tkachuktaras/glowstick/releases/latest)
+[![Buy Pro](https://img.shields.io/badge/Buy_Pro-$4.99_one--time-ff5e5b?style=for-the-badge)](https://tkachuktaras.gumroad.com/l/glowstick-pro)
+
+[Features](#features) · [Free vs Pro](#free-vs-pro) · [Compared](#compared-to-other-tools) · [How it works](#how-it-works) · [Building](#building)
 
 <img src="assets/readme/demo.gif" alt="Two DualShock 4 controllers changing light bar colors with Glowstick" width="800">
 
@@ -38,6 +41,40 @@ Needs Windows 10/11 and a DualShock 4 or DualSense (USB or Bluetooth).
 | <img src="assets/readme/controller-test.png" alt="Controller test with buttons, sticks, triggers and gyro"> | <img src="assets/readme/settings.png" alt="Settings page"> |
 | **Preset editor** | |
 | <img src="assets/readme/preset-editor.png" alt="Editing an own preset"> | |
+
+## Free vs Pro
+
+| | Free | Pro |
+|---|:---:|:---:|
+| Controllers | 1 | any number |
+| Game mode (virtual controller, rumble) | ✔ | ✔ |
+| Solid colors, pairs, 3 animations, Windows accent / wallpaper | ✔ | ✔ |
+| Battery in the tray, hotkeys, touchpad as mouse, desktop mode | ✔ | ✔ |
+| Music, screen and battery presets, your own presets | | ✔ |
+| Game telemetry on the light bar (racing, CS2, Rocket League…) | | ✔ |
+| Input mapping, macros, profiles per game | | ✔ |
+| Gyro aiming, motion server (Cemuhook / DSU) | | ✔ |
+| DualSense adaptive triggers per profile | | ✔ |
+| Xbox 360 virtual controller, co-pilot | | ✔ |
+| Local API, input overlay, OpenRGB / Razer Chroma | | ✔ |
+
+Pro is **$4.99, one time**, for up to 3 PCs: [**Buy Pro**](https://tkachuktaras.gumroad.com/l/glowstick-pro). You get a license key; enter it in the app and everything unlocks. Settings are shared, so nothing is lost when you upgrade.
+
+## Compared to other tools
+
+| | Glowstick | DS4Windows | DualSenseX | Steam Input |
+|---|:---:|:---:|:---:|:---:|
+| Price | free + Pro $4.99 | free | paid | free |
+| Open source | ✔ (GPL-3.0 core) | ✔ | | |
+| DualShock 4 | ✔ | ✔ | | ✔ |
+| DualSense | ✔ | ✔ | ✔ | ✔ |
+| Light bar presets and animations | ✔ | basic | ✔ | basic |
+| Light bar from game data (shift lights, health…) | ✔ Pro | | | |
+| Button remap, macros, gyro | ✔ Pro | ✔ | ✔ | ✔ |
+| Motion server for emulators (DSU) | ✔ Pro | ✔ | | |
+| Works without Steam | ✔ | ✔ | | |
+
+Glowstick is not a replacement for everything DS4Windows does; it aims to match it on input and add the light bar and game integrations on top.
 
 ## Features
 
