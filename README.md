@@ -28,6 +28,13 @@ Get `Glowstick.exe` from the [latest release](https://github.com/tkachuktaras/gl
 
 Needs Windows 10/11 and a DualShock 4 or DualSense (USB or Bluetooth).
 
+Or with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add glowstick https://github.com/tkachuktaras/scoop-bucket
+scoop install glowstick/glowstick
+```
+
 ## Screenshots
 
 | Presets | Controllers |
