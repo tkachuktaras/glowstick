@@ -20,6 +20,8 @@
 
 Set the color and animation of your controllers' light bars, watch their battery from the tray, use the touchpad as a mouse — and play without Glowstick getting in the game's way: games get a virtual controller, the real one stays with Glowstick.
 
+Looking for a **DS4Windows alternative** for **DualSense on Windows 11**? Glowstick uses the same drivers (ViGEmBus + HidHide) and adds light bar control, adaptive triggers, gyro, remapping and game telemetry.
+
 ## Download
 
 Get `Glowstick.exe` from the [latest release](https://github.com/tkachuktaras/glowstick/releases/latest) and run it. On the first start it offers to install the two drivers it needs.
@@ -119,6 +121,23 @@ The free version and Pro share their settings, so moving to Pro keeps everything
 A game and Glowstick talking to the same controller get in each other's way. So Glowstick hides the real controller from games ([HidHide](https://github.com/nefarius/HidHide)) and gives them a virtual one instead ([ViGEmBus](https://github.com/nefarius/ViGEmBus)) — a DualShock 4 or, in Pro, an Xbox 360. That's why it needs the two drivers and administrator rights. When Glowstick exits, games see the real controllers again.
 
 To remove everything: tray → **Remove drivers and settings…**
+
+## FAQ
+
+### How do I change the DualShock 4 or DualSense light bar color on PC?
+Run Glowstick and pick a preset or a color on the **Presets** page. Animations, brightness and speed are there too; the free version covers one controller.
+
+### How do I fix double input with Steam and a DualSense / DualShock 4?
+Steam and Glowstick both read the controller. Glowstick hides the real one with HidHide and shows games a virtual pad; it warns when Steam Input is still on and tells you how to turn it off for that controller.
+
+### How do I use the DualSense touchpad as a mouse on Windows 11?
+Hold **PS** and press the touchpad hotkey, or enable **Touchpad** in the app: cursor, scrolling, taps, drag and edge swipes. It turns itself off in fullscreen games.
+
+### Can I use DualSense adaptive triggers on PC?
+Yes: test them in the app for free; per-game resistance, weapon click and vibration profiles are in Pro.
+
+### Do I need ViGEmBus and HidHide?
+Yes. Glowstick offers to install both on first start; **Remove drivers and settings…** in the tray menu takes them out again.
 
 ## Translations
 
