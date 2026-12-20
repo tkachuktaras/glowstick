@@ -62,6 +62,7 @@ namespace Glowstick
             FuzzCore();
             FreeHotPathAllocations();
             TouchMouse();
+            TouchConfigLimits();
             MusicLevel();
             AudioBands();
             Hardening();
@@ -977,8 +978,25 @@ namespace Glowstick
 
             TouchConfig r = TouchConfig.Load(new TouchConfig { Sens = 2.5, Trackball = true, InvertY = true, Friction = 0.3, AccelMax = 2.5 }.Save());
             Check(r.Sens == 2.5 && r.Trackball && r.InvertY && r.Friction == 0.3 && r.AccelMax == 2.5, "touch settings round trip");
-            Check(TouchConfig.Load(new Dictionary<string, object> { { "AccelMax", 0.2 } }).AccelMax == 1, "acceleration strength clamped");
-            Check(TouchConfig.Load(new Dictionary<string, object> { { "Sens", 99.0 } }).Sens == 4, "touch sensitivity clamped");
+        }
+
+        static void TouchConfigLimits()
+        {
+            void CheckRange(string key, Func<TouchConfig, double> read, double min, double max)
+            {
+                // Load one key at a time so a bad value cannot mask the next setting.
+                double Load(object value) => read(TouchConfig.Load(new Dictionary<string, object> { { key, value } }));
+
+                Check(Load(min - 0.1) == min, key + " clamped at the lower limit");
+                Check(Load(99) == max, key + " clamped at the upper limit");
+                Check(Load("not a number") == read(new TouchConfig()), key + " defaults on nonnumeric text");
+                Check(Load(new object[] { 1 }) == read(new TouchConfig()), key + " defaults on an array");
+            }
+
+            CheckRange("Sens", c => c.Sens, 0.2, 4);
+            CheckRange("AccelMax", c => c.AccelMax, 1, 4);
+            CheckRange("ScrollSens", c => c.ScrollSens, 0.2, 4);
+            CheckRange("Friction", c => c.Friction, 0, 1);
         }
 
         static void P(Touchpad t, Pad p, TouchConfig c, double now) { t.Process(ref p, c, now); }
